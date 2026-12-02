@@ -57,6 +57,7 @@ commands separate so Markdown does not contaminate the JSON spec.
 | Helper | Configuration |
 | --- | --- |
 | `run_agg` | `PENDO_AGG_URL` (default `https://app.pendo.io/api/v1/aggregation`); `PENDO_API_KEY_HEADER` (default `x-pendo-integration-key`) |
+| `run_agg --internal us\|jp` | Internal cookie-auth endpoint (`us`: `aggregations-dot-pendo-io.gke.us.pendo.io`, `jp`: `aggregations-dot-pendo-jp-prod.gke.jpn.pendo.io`). Needs `PENDO_SESS_JWT2` (the `pendo.sess.jwt2` cookie value, sent as `Cookie: pendo.sess.jwt2=<value>`); no integration key. Region can also come from `PENDO_INTERNAL_REGION`; `PENDO_AGG_URL` still overrides the URL. |
 | `lookup_names` | `PENDO_API_BASE_URL` (default `https://app.pendo.io`); fixed key header |
 | `lookup_segments` | Fixed public endpoint and key header |
 

@@ -30,6 +30,14 @@ class PendoRequestError(RuntimeError):
         self.body = body
 
 
+# Internal (cookie-authenticated) aggregation hosts, keyed by region.
+INTERNAL_ENDPOINTS: dict[str, str] = {
+    "us": "https://aggregations-dot-pendo-io.gke.us.pendo.io/api/v1/aggregation",
+    "jp": "https://aggregations-dot-pendo-jp-prod.gke.jpn.pendo.io/api/v1/aggregation",
+}
+SESSION_COOKIE_NAME = "pendo.sess.jwt2"
+
+
 def _env(name: str, *, required: bool = True, default: str | None = None) -> str:
     v = os.getenv(name)
     if v is None or v == "":
@@ -75,12 +83,13 @@ def _detect_format(path: str | None, text: str) -> str:
     return "dsl"
 
 
-def _http_post_json(url: str, api_key: str, api_key_header: str, payload: dict[str, Any]) -> Tuple[int, Any]:
+def _http_post_json(url: str, auth_headers: dict[str, str], payload: dict[str, Any]) -> Tuple[int, Any]:
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(url, data=data, method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("Accept", "application/json")
-    req.add_header(api_key_header, api_key)
+    for name, value in auth_headers.items():
+        req.add_header(name, value)
 
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
@@ -109,19 +118,44 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--format", choices=["auto", "dsl", "json"], default="auto")
     p.add_argument("--max-attempts", type=int, default=5)
     p.add_argument("--keep-now", action="store_true", help="Do not resolve now() during DSL compilation")
+    p.add_argument(
+        "--internal",
+        choices=sorted(INTERNAL_ENDPOINTS),
+        default=None,
+        help="Use the internal aggregation endpoint for a region (us|jp) with the "
+        "pendo.sess.jwt2 session cookie from PENDO_SESS_JWT2 instead of an integration key. "
+        "Can also be set with PENDO_INTERNAL_REGION.",
+    )
     p.add_argument("--pretty", action="store_true", help="Pretty-print response JSON")
     args = p.parse_args(argv)
 
+    internal = args.internal or os.getenv("PENDO_INTERNAL_REGION") or None
+    if internal is not None:
+        internal = internal.strip().lower()
+        if internal not in INTERNAL_ENDPOINTS:
+            raise SystemExit(
+                f"error: unknown internal region {internal!r} (expected one of: {', '.join(sorted(INTERNAL_ENDPOINTS))})"
+            )
+
     # Helpful for local usage in VS Code terminals: if env vars aren't set,
     # allow loading them from a local .env file.
-    if os.getenv("PENDO_API_KEY") in (None, "") and os.getenv("PENDO_INTEGRATION_KEY") in (None, ""):
+    if os.getenv("PENDO_API_KEY") in (None, "") and os.getenv("PENDO_INTEGRATION_KEY") in (None, "") \
+            and os.getenv("PENDO_SESS_JWT2") in (None, ""):
         load_dotenv(".env")
 
-    # Default to the most common public endpoint if not configured.
-    url = _env("PENDO_AGG_URL", required=False, default="https://app.pendo.io/api/v1/aggregation")
-    # Support either name (people commonly call this an integration key).
-    api_key = _env_any(["PENDO_API_KEY", "PENDO_INTEGRATION_KEY"])
-    api_key_header = _env("PENDO_API_KEY_HEADER", required=False, default="x-pendo-integration-key")
+    auth_headers: dict[str, str]
+    if internal is not None:
+        # Internal endpoints authenticate with the session cookie, not an integration key.
+        url = _env("PENDO_AGG_URL", required=False, default=INTERNAL_ENDPOINTS[internal])
+        cookie = _env("PENDO_SESS_JWT2")
+        auth_headers = {"Cookie": f"{SESSION_COOKIE_NAME}={cookie}"}
+    else:
+        # Default to the most common public endpoint if not configured.
+        url = _env("PENDO_AGG_URL", required=False, default="https://app.pendo.io/api/v1/aggregation")
+        # Support either name (people commonly call this an integration key).
+        api_key = _env_any(["PENDO_API_KEY", "PENDO_INTEGRATION_KEY"])
+        api_key_header = _env("PENDO_API_KEY_HEADER", required=False, default="x-pendo-integration-key")
+        auth_headers = {api_key_header: api_key}
 
     text = _load_text(args.path, use_stdin=args.stdin)
     fmt = args.format if args.format != "auto" else _detect_format(args.path, text)
@@ -143,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     for attempt in range(1, max(1, args.max_attempts) + 1):
         try:
             validate_aggregation_body(current)
-            _status, resp = _http_post_json(url, api_key, api_key_header, current)
+            _status, resp = _http_post_json(url, auth_headers, current)
 
             if args.pretty:
                 json.dump(resp, sys.stdout, indent=2, ensure_ascii=False)

@@ -133,6 +133,18 @@ The repository includes standalone helpers under `tools/pendo/`. Networked
 helpers read API keys from `PENDO_API_KEY` or `PENDO_INTEGRATION_KEY`; keys are
 never passed on the command line.
 
+To run against Pendo's internal aggregation endpoint (no integration key), set
+`PENDO_SESS_JWT2` to the value of the `pendo.sess.jwt2` session cookie and pick
+a region (`us` or `jp`):
+
+```bash
+python -m tools.pendo.run_agg query.dsl --internal us
+```
+
+The cookie is sent as `Cookie: pendo.sess.jwt2=<value>` and, like API keys, is
+never passed on the command line. `PENDO_INTERNAL_REGION` may be used instead of
+the flag. Session cookies expire; refresh the value when requests return 401/403.
+
 To enrich aggregation output with feature and page names across every app:
 
 ```bash
