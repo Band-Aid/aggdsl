@@ -19,7 +19,8 @@
       "examples": [
         "feature_events__top10_by_events__last30d__app_neg123456.dsl",
         "feature_events__recent_select_fields__last1d.dsl",
-        "feature_retention_top5.dsl"
+        "feature_retention_top5.dsl",
+        "merge__signup_day3_pages__last30d.dsl"
       ]
     },
     "funnels": {
@@ -47,7 +48,7 @@
       ]
     },
     "retention": {
-      "keywords": ["retention", "repeat", "return", "churn", "sticky"],
+      "keywords": ["retention", "repeat", "return", "churn", "sticky", "day 3", "signup cohort", "new users"],
       "examples": [
         "feature_retention_top5.dsl"
       ]

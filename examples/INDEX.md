@@ -14,7 +14,7 @@ Every `.dsl` file in this directory is compiled by the test suite.
 - `pes__*` and `pes_score_*`: Product Engagement Score queries
 - `recording_metadata__*`: recording metadata and session-level diagnostics
 - `session_replays__*`: replay lists, frustration, and error analysis
-- `merge__*` and `spawn__*`: joins, cohorts, and nested branch pipelines
+- `merge__*` and `spawn__*`: joins, cohorts, and nested branch pipelines (incl. `merge__signup_day3_pages__*`: pages used on day 3 after signup)
 - `recording_replay__aggregation_*`: fork and raw-JSON equivalents
 - `product_areas__*`: native Pendo page and feature group analysis
 - `agentic_events__*`: Pendo agentic event aggregation
