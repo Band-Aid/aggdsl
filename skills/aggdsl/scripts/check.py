@@ -7,8 +7,7 @@
     python scripts/check.py query.dsl --now-ms 1735689600000
 
 Exit 0 = every file compiled with no lint warnings; 1 = lint warnings only;
-2 = a compile error. Lint warnings are run-time failures the compiler cannot
-see, so treat them as errors.
+2 = a compile error. Warnings include local catalog and scope checks.
 """
 from __future__ import annotations
 
@@ -23,13 +22,13 @@ import sys
 def _import():
     mod = importlib.import_module("aggdsl")
     importlib.import_module("aggdsl.lint")
+    importlib.import_module("aggdsl.sources")
     return mod
 
 
 def _load_aggdsl():
     # Prefer a repo checkout (src/aggdsl in an ancestor) so the repo stays
-    # authoritative, then an installed package, then the copy bundled into the
-    # packaged skill under scripts/vendor/.
+    # authoritative. Prefer the bundled compiler over a stale installation.
     here = os.path.dirname(os.path.abspath(__file__))
     cur = here
     while True:
@@ -39,13 +38,9 @@ def _load_aggdsl():
             break
         parent = os.path.dirname(cur)
         if parent == cur:
+            sys.path.insert(0, os.path.join(here, "vendor"))
             break
         cur = parent
-    try:
-        return _import()
-    except ModuleNotFoundError:
-        pass
-    sys.path.insert(0, os.path.join(here, "vendor"))
     try:
         return _import()
     except ModuleNotFoundError:
@@ -74,15 +69,15 @@ _HINTS = [
     ("Unknown stage: |", "`||` is only for spawn/fork branch stages; unmodeled stages go in `| raw {json}`"),
     ("Group syntax", "form is `| group by a,b fields { x=sum(f) }`; no inline comments"),
     ("Invalid JSON", "JSON stages need strict JSON: double-quoted keys/strings, unquoted numbers"),
-    ("Missing FROM or PIPELINE", "first non-header line must be FROM event([source=...]) or PIPELINE"),
+    ("Expected: FROM", "start with FROM event([source=events, appId=<id>]) or PIPELINE"),
+    ("Unknown stage:", "use filter, select, eval, group by, sort or limit. See grammar.md for other stages"),
 ]
-_NEEDS_APP = re.compile(r"source=(events|recordingMetadata|agenticEvents|singleEvents)\b")
 _TIME_GROUP = re.compile(r"group by\s+([\w,]*\b(?:hour|day|week|month|quarter)\b[\w,]*)\s+fields")
 _FUTURE = re.compile(r"first=now\(\)\s+count=(\d+)")
 
 
-def lint(text: str, aggdsl) -> list[str]:
-    out = []
+def lint(text: str, aggdsl, body, *, require_window=False) -> list[str]:
+    out = aggdsl.sources.lint_pipeline(body["request"]["pipeline"], require_window=require_window)
     lines = text.splitlines()
     for i, line in enumerate(lines, 1):
         s = line.strip()
@@ -91,8 +86,6 @@ def lint(text: str, aggdsl) -> list[str]:
         for rx, msg in _LINE_RULES:
             if rx.search(line):
                 out.append(f"line {i}: {msg}")
-        if _NEEDS_APP.search(line) and "appId" not in text:
-            out.append(f"line {i}: this source returns nothing without appId=<id> in the brackets")
         m = _FUTURE.search(line)
         if m:
             out.append(f"line {i}: first=now() count={m.group(1)} is a FUTURE window; use count=-{m.group(1)}")
@@ -121,7 +114,7 @@ def main() -> int:
             print(f"{tag}COMPILE ERROR: {exc}" + (f" -> {hint}" if hint else ""))
             worst = 2
             continue
-        warnings = lint(text, aggdsl)
+        warnings = lint(text, aggdsl, body)
         for w in warnings:
             print(f"{tag}LINT {w}")
         if warnings:

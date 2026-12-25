@@ -2,6 +2,27 @@
 
 A small DSL that compiles to the JSON body required by the Pendo Aggregation API.
 
+## Checked queries from the repo root
+
+Python 3.10+ works without installation. Start with a pattern or pass a DSL/JSON
+file or `-` for stdin. Replace the sample ID with a confirmed one.
+
+```sh
+python3 -m tools.pendo.query --list
+python3 -m tools.pendo.query --source pageEvents
+python3 -m tools.pendo.query top-pages APP_ID=-123 --days 7
+python3 -m tools.pendo.query events-by-app --run apps
+python3 -m tools.pendo.query query.dsl --run my-query --preview 3
+```
+
+Only `--run TOPIC` sends a request. It reads PENDO_API_KEY or PENDO_INTEGRATION_KEY
+from the environment or .env, saves DSL (if applicable) and the exact request in
+a new `results/TOPIC/`, then saves the full response as result.json on success.
+The preview shows up to five rows by default. Use the file for complete analysis.
+Source checks use a local catalog from the project spec and grammar. Fields are
+hints and may vary by subscription. DSL gets additional expression lint.
+The low-level compiler remains permissive for unlisted sources.
+
 ## Install (CLI)
 
 From the repo root:

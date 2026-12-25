@@ -68,8 +68,8 @@ endbranch
   `minutesActiveCount(minutesActive)` (only the field `minutesActive`, in grouped events/featureEvents/pageEvents/trackEvents
   sources; returns unique active minutes). Aggregators take one field/expression argument.
 - Expressions (Pendo API docs, Aggregation > Expressions; `check.py` flags any other function name):
-  - General: `if(c,a,b)`, `isBoolean isNumber isString isList isNil(x)` (x is null), `isNull(field)` (field exists
-    and is NOT null), `isEmpty(field)` (nil or `""`; error on an unknown type).
+  - General: `if(c,a,b)`, `isBoolean isNumber isString isList isNil(x)` (x is null), `isNull(field)` (field is
+    null), `isEmpty(field)` (nil or `""`; error on an unknown type).
   - String: `contains(str, sub)`, `startsWith(str, prefix)`, `split(str, sep)`, `toLowerCase`, `toString`.
   - List: `contains(list, x)`, `len`, `list(f1,f2)`, `listInRange(l,min,max)`, `reverse`, `sortUnique`, `sum(list)`, `l[i]`, `l[a:b]`.
   - Date: `now() date(...) startOfPeriod("daily"|"weekly"|"monthly", ts) dateAdd(ts, n, "days"|"weeks"|"months"|"years") formatTime`.

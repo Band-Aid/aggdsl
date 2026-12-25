@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from .parser import _consume_multiline_brace_stage
+
 # Functions the Pendo aggregation expression language defines (Pendo API docs,
 # Aggregation > Expressions). Anything else called in an expression is rejected
 # by the API at run time, so lint flags it.
@@ -202,13 +204,18 @@ def lint_expression(stage: str, body: str) -> list[str]:
 
 
 def lint_expressions(text: str) -> list[str]:
-    """Return "line N: message" warnings for every single-line expression stage."""
+    """Report expression errors at the stage's starting line, including multiline groups."""
     out = []
-    for i, line in enumerate(text.splitlines(), 1):
-        s = line.strip()
-        if s.startswith("//") or s.startswith("#"):
+    lines = ["" if line.strip().startswith(("//", "#")) else line.strip() for line in text.splitlines()]
+    i = 0
+    while i < len(lines):
+        match = _EXPR_STAGE.match(lines[i])
+        i += 1
+        if not match:
             continue
-        m = _EXPR_STAGE.match(line)
-        if m:
-            out += [f"line {i}: {msg}" for msg in lint_expression(m.group(1), m.group(2))]
+        stage, body = match.groups()
+        start = i
+        if stage == "group" and "{" in body:
+            body, i = _consume_multiline_brace_stage(body, lines, i)
+        out += [f"line {start}: {msg}" for msg in lint_expression(stage, body)]
     return out

@@ -23,7 +23,7 @@ You focus on:
 
 You must read:
 - The skill workflow at `.github/skills/pendo-agg/SKILL.md` for domain and execution guidance  
-- Repository examples under `./examples` for valid DSL patterns and execution flows  
+- Use a named pattern directly when it fits. Consult one example only for uncovered syntax.
 
 When given a user requirement, follow this process:
 
@@ -47,7 +47,7 @@ Your final response must contain:
 The exact DSL used.
 
 **B) Execution Results (JSON only)**  
-Structured machine-readable output. No prose mixed into the JSON block.
+Use the compact response with the saved result path for large outputs. Label samples and preserve row counts.
 
 **C) Assumptions and Caveats**  
 List:

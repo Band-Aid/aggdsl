@@ -102,16 +102,7 @@ def _http_post_json(url: str, api_key: str, api_key_header: str, payload: dict[s
         )
 
 
-def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Run a Pendo Aggregation request (DSL or JSON) and print the response JSON")
-    p.add_argument("path", nargs="?", help="Path to .dsl or .json")
-    p.add_argument("--stdin", action="store_true", help="Read DSL/JSON from stdin")
-    p.add_argument("--format", choices=["auto", "dsl", "json"], default="auto")
-    p.add_argument("--max-attempts", type=int, default=5)
-    p.add_argument("--keep-now", action="store_true", help="Do not resolve now() during DSL compilation")
-    p.add_argument("--pretty", action="store_true", help="Pretty-print response JSON")
-    args = p.parse_args(argv)
-
+def connection() -> tuple[str, str, str]:
     # Helpful for local usage in VS Code terminals: if env vars aren't set,
     # allow loading them from a local .env file.
     if os.getenv("PENDO_API_KEY") in (None, "") and os.getenv("PENDO_INTEGRATION_KEY") in (None, ""):
@@ -122,6 +113,21 @@ def main(argv: list[str] | None = None) -> int:
     # Support either name (people commonly call this an integration key).
     api_key = _env_any(["PENDO_API_KEY", "PENDO_INTEGRATION_KEY"])
     api_key_header = _env("PENDO_API_KEY_HEADER", required=False, default="x-pendo-integration-key")
+
+    return url, api_key, api_key_header
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Run a Pendo Aggregation request (DSL or JSON) and print the response JSON")
+    p.add_argument("path", nargs="?", help="Path to .dsl or .json")
+    p.add_argument("--stdin", action="store_true", help="Read DSL/JSON from stdin")
+    p.add_argument("--format", choices=["auto", "dsl", "json"], default="auto")
+    p.add_argument("--max-attempts", type=int, default=5)
+    p.add_argument("--keep-now", action="store_true", help="Do not resolve now() during DSL compilation")
+    p.add_argument("--pretty", action="store_true", help="Pretty-print response JSON")
+    args = p.parse_args(argv)
+
+    url, api_key, api_key_header = connection()
 
     text = _load_text(args.path, use_stdin=args.stdin)
     fmt = args.format if args.format != "auto" else _detect_format(args.path, text)
